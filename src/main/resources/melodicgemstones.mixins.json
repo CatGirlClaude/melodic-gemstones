@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "dev.catgirlclaude.melodicgemstones.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"SoundEngineMixin",
+		"WeighedSoundEventsAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

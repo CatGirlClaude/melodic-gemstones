@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "melodicgemstones",
+	"version": "${version}",
+	"name": "Melodic Gemstones",
+	"description": "Alters the pitch of amethyst block break sounds in sequence to play melodies imported from MIDI files.",
+	"authors": [
+		"CatGirlClaude"
+	],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.catgirlclaude.melodicgemstones.MelodicGemstonesClient"
+		]
+	},
+	"mixins": [
+		"melodicgemstones.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
