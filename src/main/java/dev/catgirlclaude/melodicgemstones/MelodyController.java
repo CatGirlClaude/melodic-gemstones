@@ -113,19 +113,27 @@ public final class MelodyController {
 		}
 	}
 
-	public SoundInstance maybeWrap(SoundInstance soundInstance) {
-		if (!player.isActive()) {
+	public boolean shouldSuppressForTickLimit(SoundInstance soundInstance, long tick) {
+		if (!player.isTickConsumed(tick)) {
+			return false;
+		}
+		Identifier id = soundInstance.getIdentifier();
+		return id != null && config.scope().matches(id.toString());
+	}
+
+	public SoundInstance maybeWrap(SoundInstance soundInstance, long tick) {
+		if (!player.isActive() || player.isTickConsumed(tick)) {
 			return soundInstance;
 		}
 		Identifier id = soundInstance.getIdentifier();
 		if (id == null || !config.scope().matches(id.toString())) {
 			return soundInstance;
 		}
-		return new MelodicSoundInstance(soundInstance, this);
+		return new MelodicSoundInstance(soundInstance, this, tick);
 	}
 
-	public Optional<Float> consumeNoteForSound(String resolvedSoundPath) {
-		Optional<PlaybackStep> maybeStep = player.nextStep(resolvedSoundPath);
+	public Optional<Float> consumeNoteForSound(String resolvedSoundPath, long tick) {
+		Optional<PlaybackStep> maybeStep = player.nextStep(resolvedSoundPath, tick);
 		if (maybeStep.isEmpty()) {
 			return Optional.empty();
 		}

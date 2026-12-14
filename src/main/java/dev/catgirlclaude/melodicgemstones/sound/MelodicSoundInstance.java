@@ -24,14 +24,16 @@ public final class MelodicSoundInstance implements SoundInstance {
 
 	private final SoundInstance delegate;
 	private final MelodyController controller;
+	private final long tick;
 
 	private Sound resolvedSound;
 	private float computedPitch;
 	private boolean pitchComputed;
 
-	public MelodicSoundInstance(SoundInstance delegate, MelodyController controller) {
+	public MelodicSoundInstance(SoundInstance delegate, MelodyController controller, long tick) {
 		this.delegate = delegate;
 		this.controller = controller;
+		this.tick = tick;
 	}
 
 	@Override
@@ -59,7 +61,7 @@ public final class MelodicSoundInstance implements SoundInstance {
 		}
 
 		String soundPath = candidate.getLocation().getPath();
-		Optional<Float> maybePitch = controller.consumeNoteForSound(soundPath);
+		Optional<Float> maybePitch = controller.consumeNoteForSound(soundPath, this.tick);
 		this.resolvedSound = candidate;
 		if (maybePitch.isPresent()) {
 			this.computedPitch = maybePitch.get();

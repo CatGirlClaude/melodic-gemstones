@@ -19,6 +19,7 @@ public final class MelodyPlayer {
 	private Integer selectedTrack;
 	private int currentIndex = 0;
 	private PlaybackState state = PlaybackState.STOPPED;
+	private long lastPlayedTick = Long.MIN_VALUE;
 
 	public MelodyPlayer(ModConfig config) {
 		this.config = config;
@@ -29,11 +30,16 @@ public final class MelodyPlayer {
 		this.selectedTrack = null;
 		this.melody = midi.extractMelody(null, config.chordMode());
 		this.currentIndex = 0;
+		this.lastPlayedTick = Long.MIN_VALUE;
 		this.state = (startImmediately && !melody.isEmpty()) ? PlaybackState.PLAYING : PlaybackState.STOPPED;
 	}
 
-	public synchronized Optional<PlaybackStep> nextStep(String resolvedSoundPath) {
-		if (state != PlaybackState.PLAYING || melody.isEmpty()) {
+	public synchronized boolean isTickConsumed(long tick) {
+		return isActive() && lastPlayedTick == tick;
+	}
+
+	public synchronized Optional<PlaybackStep> nextStep(String resolvedSoundPath, long tick) {
+		if (state != PlaybackState.PLAYING || melody.isEmpty() || lastPlayedTick == tick) {
 			return Optional.empty();
 		}
 		if (currentIndex < 0 || currentIndex >= melody.size()) {
@@ -50,6 +56,8 @@ public final class MelodyPlayer {
 				config.variantMode(),
 				config.pitchRangeMode()
 		);
+
+		this.lastPlayedTick = tick;
 
 		boolean looped = false;
 		boolean finishedSong = false;
@@ -101,6 +109,7 @@ public final class MelodyPlayer {
 		boolean wasLoaded = loadedMidi != null;
 		state = PlaybackState.STOPPED;
 		currentIndex = 0;
+		lastPlayedTick = Long.MIN_VALUE;
 		return wasLoaded;
 	}
 
@@ -125,6 +134,7 @@ public final class MelodyPlayer {
 			return false;
 		}
 		currentIndex = 0;
+		lastPlayedTick = Long.MIN_VALUE;
 		state = PlaybackState.PLAYING;
 		return true;
 	}

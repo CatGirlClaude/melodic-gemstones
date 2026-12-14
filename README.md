@@ -4,7 +4,7 @@ A client-side **Minecraft 26.2** Fabric mod that alters the pitch of incoming am
 
 ## Features
 
-- **Sequential MIDI Pitch Playback**: Every incoming `minecraft:block.amethyst_block.break` sound (or optionally all amethyst cluster/bud break sounds) advances to the next note of the active MIDI melody.
+- **Sequential MIDI Pitch Playback**: Every incoming `minecraft:block.amethyst_block.break` sound (or optionally all amethyst cluster/bud break sounds) advances to the next note of the active MIDI melody, limited to at most one note per game tick while playing so simultaneous breaks do not overlap or skip notes.
 - **Acoustic Variant Calibration**: Vanilla amethyst block break randomly selects among 4 differently tuned samples (`break1` = G#6, `break2` = E6, `break3` = C#6, `break4` = B6). By default, Melodic Gemstones locks playback to `break1` (cleanest fundamental ring, MIDI 68 = `1.0x`) so melodies stay accurately in tune. You can also switch to `compensated` mode (retains random variants with per-sample pitch compensation) or `vanilla`.
 - **Extended 4-Octave Pitch Range**: Uses `0.25x` to `4.0x` (±24 semitones) with automatic octave folding by default, or vanilla `0.5x` to `2.0x` via `/melodicgemstones range vanilla`.
 - **Chord & Multi-Track Handling**: Choose `melody` (highest note per chord), `arpeggiate` (all chord notes ascending), or `lowest`, and isolate any track from multi-track MIDIs.

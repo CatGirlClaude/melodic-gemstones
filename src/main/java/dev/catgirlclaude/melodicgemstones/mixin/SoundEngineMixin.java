@@ -19,7 +19,30 @@ public abstract class SoundEngineMixin {
 	private boolean loaded;
 
 	@Shadow
+	private int tickCount;
+
+	@Shadow
 	protected abstract float calculateVolume(float volume, SoundSource source);
+
+	@Inject(
+			method = "play(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;",
+			at = @At("HEAD"),
+			cancellable = true
+	)
+	private void melodicgemstones$limitOnePerTick(
+			SoundInstance soundInstance,
+			CallbackInfoReturnable<SoundEngine.PlayResult> cir
+	) {
+		if (!this.loaded
+				|| soundInstance == null
+				|| !soundInstance.canPlaySound()
+				|| soundInstance instanceof TickableSoundInstance) {
+			return;
+		}
+		if (MelodyController.getInstance().shouldSuppressForTickLimit(soundInstance, this.tickCount)) {
+			cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
+		}
+	}
 
 	@ModifyVariable(
 			method = "play(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;",
@@ -39,7 +62,7 @@ public abstract class SoundEngineMixin {
 				&& this.calculateVolume(1.0F, soundInstance.getSource()) <= 0.0F) {
 			return soundInstance;
 		}
-		return MelodyController.getInstance().maybeWrap(soundInstance);
+		return MelodyController.getInstance().maybeWrap(soundInstance, this.tickCount);
 	}
 
 	@Inject(

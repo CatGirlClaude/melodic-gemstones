@@ -32,17 +32,17 @@ class MelodyPlayerTest {
 		assertEquals(PlaybackState.PLAYING, player.state());
 		assertEquals(3, player.totalNotes());
 
-		PlaybackStep s1 = player.nextStep("block/amethyst/break1").orElseThrow();
+		PlaybackStep s1 = player.nextStep("block/amethyst/break1", 1L).orElseThrow();
 		assertEquals(1, s1.noteNumberOneBased());
 		assertEquals(68, s1.note().midiNote());
 		assertEquals(1.0F, s1.pitch(), 1e-5F);
 		assertFalse(s1.looped());
 
-		PlaybackStep s2 = player.nextStep("block/amethyst/break1").orElseThrow();
+		PlaybackStep s2 = player.nextStep("block/amethyst/break1", 2L).orElseThrow();
 		assertEquals(2, s2.noteNumberOneBased());
 		assertEquals(70, s2.note().midiNote());
 
-		PlaybackStep s3 = player.nextStep("block/amethyst/break1").orElseThrow();
+		PlaybackStep s3 = player.nextStep("block/amethyst/break1", 3L).orElseThrow();
 		assertEquals(3, s3.noteNumberOneBased());
 		assertTrue(s3.looped());
 		assertFalse(s3.finishedSong());
@@ -52,11 +52,45 @@ class MelodyPlayerTest {
 		// Turn loop off and finish song
 		player.setLoop(false);
 		player.seek(3);
-		PlaybackStep endStep = player.nextStep("block/amethyst/break1").orElseThrow();
+		PlaybackStep endStep = player.nextStep("block/amethyst/break1", 4L).orElseThrow();
 		assertTrue(endStep.finishedSong());
 		assertFalse(endStep.looped());
 		assertEquals(PlaybackState.STOPPED, player.state());
-		assertTrue(player.nextStep("block/amethyst/break1").isEmpty());
+		assertTrue(player.nextStep("block/amethyst/break1", 5L).isEmpty());
+	}
+
+	@Test
+	void limitsPlaybackToOneNotePerTick() {
+		ModConfig cfg = new ModConfig();
+		MelodyPlayer player = new MelodyPlayer(cfg);
+		player.load(sampleMidi(), true);
+
+		// Tick 0 works cleanly on initial load
+		assertFalse(player.isTickConsumed(0L));
+		PlaybackStep tickZero = player.nextStep("block/amethyst/break1", 0L).orElseThrow();
+		assertEquals(1, tickZero.noteNumberOneBased());
+		assertTrue(player.isTickConsumed(0L));
+		assertTrue(player.nextStep("block/amethyst/break1", 0L).isEmpty());
+		assertEquals(2, player.nextNoteNumberOneBased());
+
+		// Tick 100 plays note 2; duplicate call on tick 100 is rejected without advancing
+		PlaybackStep tick100 = player.nextStep("block/amethyst/break1", 100L).orElseThrow();
+		assertEquals(2, tick100.noteNumberOneBased());
+		assertTrue(player.isTickConsumed(100L));
+		assertFalse(player.isTickConsumed(101L));
+		assertTrue(player.nextStep("block/amethyst/break1", 100L).isEmpty());
+		assertEquals(3, player.nextNoteNumberOneBased());
+
+		// Tick 101 succeeds with note 3
+		PlaybackStep tick101 = player.nextStep("block/amethyst/break1", 101L).orElseThrow();
+		assertEquals(3, tick101.noteNumberOneBased());
+		assertTrue(player.isTickConsumed(101L));
+		assertFalse(player.isTickConsumed(102L));
+
+		// Restart resets the per-tick guard so tick 101 can play again immediately if restarted
+		assertTrue(player.restart());
+		assertFalse(player.isTickConsumed(101L));
+		assertEquals(1, player.nextStep("block/amethyst/break1", 101L).orElseThrow().noteNumberOneBased());
 	}
 
 	@Test
@@ -67,7 +101,7 @@ class MelodyPlayerTest {
 
 		assertTrue(player.pause());
 		assertEquals(PlaybackState.PAUSED, player.state());
-		assertTrue(player.nextStep("block/amethyst/break1").isEmpty());
+		assertTrue(player.nextStep("block/amethyst/break1", 1L).isEmpty());
 
 		assertTrue(player.resume());
 		assertEquals(PlaybackState.PLAYING, player.state());
